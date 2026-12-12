@@ -164,9 +164,16 @@
           <h2 class="text-base sm:text-lg font-extrabold text-slate-900">현재 나이 ~ 70세 연도별 자산표</h2>
           <p class="text-xs text-slate-500 mt-0.5">1년 단위로 만기 유입(+), 누적 자산 합(+), 마이너스(−), 순자산을 추적합니다. (60·65·70세 만기 강조)</p>
         </div>
-        <span id="tableRangeBadge" class="self-start sm:self-center text-xs font-extrabold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-          50세 ~ 70세
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="assetDisplayMode" class="text-xs font-bold text-slate-600">자산합 표시</label>
+          <select id="assetDisplayMode" onchange="changeAssetDisplayMode(this.value)"
+            class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="both">만기합 + 누적합</option>
+            <option value="maturity">만기합만</option>
+            <option value="cumulative">누적합만</option>
+          </select>
+          <span id="tableRangeBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">50세 ~ 70세</span>
+        </div>
       </div>
 
       <div class="max-h-[430px] overflow-y-auto overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
@@ -174,8 +181,8 @@
           <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b-2 border-slate-200">
             <tr>
               <th class="py-3 px-3 text-center">나이 (연도)</th>
-              <th class="py-3 px-3 text-right">당해 만기·증가 자산 (+)</th>
-              <th class="py-3 px-3 text-right">누적 자산 합 (+)</th>
+              <th id="maturityPlusHeader" class="py-3 px-3 text-right">당해 만기·증가 자산 (+)</th>
+              <th id="cumulativePlusHeader" class="py-3 px-3 text-right">누적 자산 합 (+)</th>
               <th class="py-3 px-3 text-right">당해 마이너스 (−)</th>
               <th class="py-3 px-3 text-right">누적 마이너스 (−)</th>
               <th class="py-3 px-3 text-right">순자산 (자산 합 − 마이너스)</th>
@@ -329,7 +336,7 @@
     <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
       <div class="mb-4">
         <h2 class="text-base sm:text-lg font-extrabold text-slate-900">핵심 자산 5년 단위 예상 비교</h2>
-        <p class="text-xs text-slate-500 mt-0.5">50·55·60·65·70세 기준으로 연금·퇴직금·채권 예상액을 비교합니다. 현재 나이보다 이전은 표시하지 않습니다.</p>
+        <p class="text-xs text-slate-500 mt-0.5">50·55·60·65·70세 기준으로 비교합니다. 연금은 60세, 퇴직금은 65세, 채권은 70세 만기 이후 금액이 더 늘지 않습니다.</p>
       </div>
       <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
         <table class="w-full border-collapse text-xs sm:text-sm min-w-[640px]">
@@ -708,6 +715,7 @@
       `;
 
       renderYearlyTable(yearlyRows);
+      window.__yearlyRows = yearlyRows;
       drawArchChart(currentAge, yearlyRows, { cumPlus55, cumPlus60, cumPlus65, cumPlus70, cumMinus55, cumMinus60, cumMinus65, cumMinus70 });
 
       window.__latestSummary = { currentAge, inflow60, inflow65, inflow70, extraAtOtherAges, cumPlus70, cumMinus70, net70 };
@@ -722,12 +730,16 @@
           return `<tr><td class="py-2.5 px-3 text-center font-bold">${age}세</td><td colspan="4" class="py-2.5 px-3 text-center text-slate-400">현재 나이 이전</td></tr>`;
         }
         const years = age - currentAge;
-        const pension = inputs.pCur * Math.pow(1 + inputs.pRate, years) + (years === 0 ? 0 : inputs.pRate === 0
-          ? inputs.pAnn * years
-          : inputs.pAnn * ((Math.pow(1 + inputs.pRate, years) - 1) / inputs.pRate));
-        const salaryAtAge = inputs.sCur * Math.pow(1 + inputs.sGrowth, years);
-        const severance = (salaryAtAge / 12) * (inputs.tCur + years) * inputs.sevMult;
-        const bondYears = age === 70 && document.getElementById('bondPeriodMode').value === 'fixed20' ? 20 : Math.min(20, years);
+        const pensionYears = Math.min(years, Math.max(0, 60 - currentAge));
+        const pension = inputs.pCur * Math.pow(1 + inputs.pRate, pensionYears) + (pensionYears === 0 ? 0 : inputs.pRate === 0
+          ? inputs.pAnn * pensionYears
+          : inputs.pAnn * ((Math.pow(1 + inputs.pRate, pensionYears) - 1) / inputs.pRate));
+        const severanceYears = Math.min(years, Math.max(0, 65 - currentAge));
+        const salaryAtAge = inputs.sCur * Math.pow(1 + inputs.sGrowth, severanceYears);
+        const severance = (salaryAtAge / 12) * (inputs.tCur + severanceYears) * inputs.sevMult;
+        const bondYears = document.getElementById('bondPeriodMode').value === 'fixed20' && age === 70
+          ? 20
+          : Math.min(20, years, Math.max(0, 70 - currentAge));
         const bond = inputs.bPrin * Math.pow(1 + inputs.bRate, bondYears);
         const total = pension + severance + bond;
         return `<tr class="${age === 55 || age === 60 || age === 65 || age === 70 ? 'bg-slate-50/70' : ''}">
@@ -742,6 +754,13 @@
 
     function renderYearlyTable(rows) {
       const tbody = document.getElementById('yearlyTableBody');
+      const mode = document.getElementById('assetDisplayMode').value;
+      const showMaturity = mode !== 'cumulative';
+      const showCumulative = mode !== 'maturity';
+      const header = document.getElementById('maturityPlusHeader');
+      const cumulativeHeader = document.getElementById('cumulativePlusHeader');
+      header.style.display = showMaturity ? '' : 'none';
+      cumulativeHeader.style.display = showCumulative ? '' : 'none';
       tbody.innerHTML = rows.map(r => {
         const badge = r.age === 60
           ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">★연금만기</span>'
@@ -760,10 +779,10 @@
             <td class="py-2.5 px-3 text-center ${r.isMilestone ? 'text-slate-900' : 'text-slate-600'}">
               ${r.age}세 <span class="text-slate-400 text-xs">(${r.year}년)</span>${badge}
             </td>
-            <td class="py-2.5 px-3 text-right font-semibold text-amber-700">
+            <td style="display:${showMaturity ? '' : 'none'}" class="py-2.5 px-3 text-right font-semibold text-amber-700">
               ${r.annualPlus > 0 ? '+' + formatManwon(r.annualPlus) : '-'}
             </td>
-            <td class="py-2.5 px-3 text-right font-bold text-amber-800">
+            <td style="display:${showCumulative ? '' : 'none'}" class="py-2.5 px-3 text-right font-bold text-amber-800">
               ${formatManwon(r.cumPlus)}
             </td>
             <td class="py-2.5 px-3 text-right font-semibold text-sky-600">
@@ -778,6 +797,12 @@
           </tr>
         `;
       }).join('');
+    }
+
+    function changeAssetDisplayMode(mode) {
+      document.getElementById('assetDisplayMode').value = mode;
+      renderYearlyTable(window.__yearlyRows || []);
+      saveState();
     }
 
     function drawArchChart(startAge, rows, values) {
@@ -894,6 +919,7 @@
           bondPrincipal: document.getElementById('bondPrincipal').value,
           bondRate: document.getElementById('bondRate').value,
           bondPeriodMode: document.getElementById('bondPeriodMode').value,
+          assetDisplayMode: document.getElementById('assetDisplayMode').value,
           plusAssets,
           minusItems
         }));
@@ -916,6 +942,7 @@
         document.getElementById('bondPrincipal').value = s.bondPrincipal ?? 19000;
         document.getElementById('bondRate').value = s.bondRate ?? 4.95;
         document.getElementById('bondPeriodMode').value = s.bondPeriodMode ?? 'to70';
+        document.getElementById('assetDisplayMode').value = s.assetDisplayMode ?? 'both';
         if (Array.isArray(s.plusAssets)) plusAssets = s.plusAssets;
         if (Array.isArray(s.minusItems)) minusItems = s.minusItems;
       } catch (e) {}
@@ -975,6 +1002,7 @@
       document.getElementById('bondPrincipal').value = 19000;
       document.getElementById('bondRate').value = 4.95;
       document.getElementById('bondPeriodMode').value = 'to70';
+      document.getElementById('assetDisplayMode').value = 'both';
       plusAssets = JSON.parse(JSON.stringify(DEFAULT_PLUS_ASSETS));
       minusItems = JSON.parse(JSON.stringify(DEFAULT_MINUS_ITEMS));
       renderTables();
