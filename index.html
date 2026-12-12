@@ -56,18 +56,21 @@
             입력한 연금·퇴직금·채권·추가 자산의 유입과 생활비·부채·세금 차감을 반영해 60·65·70세 순자산을 실시간으로 보여줍니다.
           </p>
         </div>
-        <div class="flex items-center gap-2 self-start sm:self-center">
-          <button type="button" onclick="copySummaryReport()"
-            class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-            </svg>
-            요약 복사
-          </button>
-          <button type="button" onclick="openResetModal()"
-            class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 text-xs sm:text-sm font-bold transition cursor-pointer">
-            기본값 복원
-          </button>
+        <div class="flex flex-col items-start sm:items-end gap-2 self-start sm:self-center">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="copySummaryReport()"
+              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+              </svg>
+              요약 복사
+            </button>
+            <button type="button" onclick="openResetModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 text-xs sm:text-sm font-bold transition cursor-pointer">
+              기본값 복원
+            </button>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-300">입력값은 이 기기의 브라우저에 자동 저장되며, 다시 열면 불러옵니다.</p>
         </div>
       </div>
     </header>
